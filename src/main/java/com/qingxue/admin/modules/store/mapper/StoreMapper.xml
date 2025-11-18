@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.qingxue.admin.modules.store.mapper.StoreMapper">
+    <resultMap id="BaseResultMap" type="com.qingxue.admin.common.entity.Store">
+        <id column="store_id" property="storeId"/>
+        <result column="store_name" property="storeName"/>
+        <result column="manager_name" property="managerName"/>
+        <result column="user_id" property="userId"/>
+        <result column="account" property="account"/>
+        <result column="status" property="status"/>
+        <result column="agent_id" property="agentId"/>
+        <result column="dx_count" property="dxCount"/>
+        <result column="xx_count" property="xxCount"/>
+        <result column="address" property="address"/>
+        <result column="longitude" property="longitude"/>
+        <result column="latitude" property="latitude"/>
+        <result column="province_code" property="provinceCode"/>
+        <result column="city_code" property="cityCode"/>
+        <result column="district_code" property="districtCode"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <select id="selectStoreList" resultMap="BaseResultMap" parameterType="map">
+        SELECT *
+        FROM t_store
+        WHERE status = 0
+        <if test="storeName != null and storeName != ''">
+            AND store_name LIKE CONCAT('%', #{storeName}, '%')
+        </if>
+        <if test="managerName != null and managerName != ''">
+            AND manager_name LIKE CONCAT('%', #{managerName}, '%')
+        </if>
+        <if test="agentId != null and agentId != 0">
+            AND agent_id = #{agentId}
+        </if>
+    </select>
+
+    <insert id="insertStore" parameterType="com.qingxue.admin.common.entity.Store" useGeneratedKeys="true"
+            keyProperty="storeId">
+        INSERT INTO t_store (store_name, manager_name, user_id, account, status, agent_id, dx_count, xx_count, address,
+                             longitude, latitude, province_code, city_code, district_code, create_time)
+        VALUES (#{storeName}, #{managerName}, #{provinceCode}, #{cityCode}, #{districtCode})
+    </insert>
+
+    <select id="selectStoreById" resultMap="BaseResultMap" parameterType="long">
+        SELECT *
+        FROM t_store
+        WHERE store_id = #{storeId}
+          AND status = 0
+    </select>
+
+    <update id="updateStore" parameterType="com.qingxue.admin.common.entity.Store">
+        UPDATE t_store
+        <set>
+            <if test="storeName != null and storeName != ''">
+                store_name = #{storeName},
+            </if>
+            <if test="managerName != null and managerName != ''">
+                manager_name = #{managerName},
+            </if>
+            <if test="status != null and status != ''">
+                status = #{status},
+            </if>
+            <if test="dxCount != null and dxCount != ''">
+                dx_count = #{dxCount},
+            </if>
+            <if test="xxCount != null and xxCount != ''">
+                xx_count = #{xxCount},
+            </if>
+            <if test="address != null and address != ''">
+                address = #{address},
+            </if>
+            <if test="longitude != null and longitude != ''">
+                longitude = #{longitude},
+            </if>
+            <if test="latitude != null and latitude != ''">
+                latitude = #{latitude},
+            </if>
+            <if test="provinceCode != null and provinceCode != ''">
+                province_code = #{provinceCode},
+            </if>
+            <if test="cityCode != null and cityCode != ''">
+                city_code = #{cityCode},
+            </if>
+            <if test="districtCode != null and districtCode != ''">
+                district_code = #{districtCode},
+            </if>
+        </set>
+        WHERE store_id = #{storeId}
+    </update>
+
+    <!-- 查询附近3公里内的门店 -->
+    <select id="selectNearbyStores" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_store
+        WHERE status = 0
+          AND (
+            ST_Distance_Sphere(
+                    POINT(#{longitude}, #{latitude}),
+                    POINT(longitude, latitude)
+            ) &lt;= 3000
+            )
+          AND longitude IS NOT NULL
+          AND latitude IS NOT NULL
+    </select>
+
+</mapper>

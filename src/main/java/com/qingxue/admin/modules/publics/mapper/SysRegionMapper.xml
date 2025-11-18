@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.qingxue.admin.modules.publics.mapper.SysRegionMapper">
+
+    <resultMap id="BaseResultMap" type="com.qingxue.admin.common.entity.SysRegion">
+        <id property="id" column="id" jdbcType="INTEGER"/>
+        <result property="areaId" column="area_id" jdbcType="BIGINT"/>
+        <result property="areaName" column="area_name" jdbcType="VARCHAR"/>
+        <result property="parentId" column="parent_id" jdbcType="BIGINT"/>
+        <result property="level" column="level" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,area_id,area_name,
+        parent_id,level
+    </sql>
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from sys_region
+        where id = #{id,jdbcType=INTEGER}
+    </select>
+
+    <!-- 查询所有省份和直辖市 -->
+    <select id="selectProvinces" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from sys_region
+        where level = 1
+        order by area_id
+    </select>
+
+    <!-- 根据父级ID查询子区域 -->
+    <select id="selectByParentId" resultMap="BaseResultMap" parameterType="long">
+        select
+        <include refid="Base_Column_List"/>
+        from sys_region
+        where parent_id = #{parentId}
+        order by area_id
+    </select>
+
+</mapper>

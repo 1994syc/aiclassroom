@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.qingxue.admin.modules.system.mapper.SysUserMapper">
+    <resultMap id="BaseResultMap" type="com.qingxue.admin.common.entity.SysUser">
+        <id column="user_id" property="userId"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="nick_name" property="nickName"/>
+        <result column="status" property="status"/>
+        <result column="dept_id" property="deptId"/>
+        <result column="dept_type" property="deptType"/>
+        <result column="province_code" property="provinceCode"/>
+        <result column="city_code" property="cityCode"/>
+        <result column="district_code" property="districtCode"/>
+    </resultMap>
+
+    <resultMap id="UserMap" type="com.qingxue.admin.common.entity.SysUser">
+        <id column="user_id" property="userId"/>
+        <result column="username" property="username"/>
+        <result column="nick_name" property="nickName"/>
+        <result column="status" property="status"/>
+        <result column="dept_id" property="deptId"/>
+        <result column="dept_type" property="deptType"/>
+        <result column="create_time" property="createTime"/>
+        <result column="is_primary" property="isPrimary"/>
+        <result column="agent_name" property="agentName"/>
+        <result column="store_name" property="storeName"/>
+    </resultMap>
+
+    <select id="selectByUsername" resultMap="BaseResultMap" parameterType="string">
+        SELECT u.*, a.province_code, a.city_code, a.district_code
+        FROM sys_user u
+                 LEFT JOIN t_agent a ON u.dept_id = a.agent_id AND u.dept_type = 1
+        WHERE u.username = #{username}
+        LIMIT 1
+    </select>
+
+    <select id="selectRoleKeyByUserId" resultType="string" parameterType="long">
+        SELECT r.role_key
+        FROM sys_role r
+                 JOIN sys_user_role ur ON ur.role_id = r.role_id
+        WHERE ur.user_id = #{userId}
+        LIMIT 1
+    </select>
+
+    <insert id="insertUser" parameterType="com.qingxue.admin.common.entity.SysUser" useGeneratedKeys="true"
+            keyProperty="userId">
+        INSERT INTO sys_user (username, password, nick_name, status, dept_id, dept_type, is_primary, create_by,
+                              create_time, update_time)
+        VALUES (#{username}, #{password}, #{nickName}, 0, #{deptId}, #{deptType}, #{isPrimary}, #{createBy},
+                NOW(), NOW())
+    </insert>
+
+    <update id="updateUserDept">
+        UPDATE sys_user
+        SET dept_id   = #{deptId},
+            dept_type = #{deptType}
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="updatePassword">
+        UPDATE sys_user
+        SET password    = #{password},
+            update_time = NOW()
+        WHERE user_id = #{userId}
+    </update>
+
+    <insert id="insertUserRole">
+        INSERT INTO sys_user_role (user_id, role_id)
+        VALUES (#{userId}, #{roleId})
+    </insert>
+
+    <select id="selectByUserId" resultMap="BaseResultMap" parameterType="long">
+        SELECT *
+        FROM sys_user
+        WHERE user_id = #{userId}
+          AND status != 2
+    </select>
+
+    <update id="deleteUser" parameterType="long">
+        UPDATE sys_user
+        SET status = 2
+        WHERE username = #{username}
+    </update>
+
+    <update id="updateUserInfo">
+        UPDATE sys_user
+        SET email       = #{email},
+            update_time = NOW()
+        WHERE username = #{username}
+    </update>
+
+    <select id="selectUserList" resultMap="UserMap">
+        SELECT
+        u.user_id, u.username, u.nick_name, u.status, u.is_primary, u.dept_type, u.create_time,
+        CASE
+        WHEN u.dept_type = 1 THEN a.agent_name
+        WHEN u.dept_type = 2 THEN sa.agent_name
+        END AS agent_name,
+        s.store_name
+        FROM sys_user u
+        LEFT JOIN t_agent a ON u.dept_id = a.agent_id AND u.dept_type = 1
+        LEFT JOIN t_store s ON u.dept_id = s.store_id AND u.dept_type = 2
+        LEFT JOIN t_agent sa ON s.agent_id = sa.agent_id
+        WHERE 1 = 1
+        <!-- 排除已删除用户 -->
+        AND u.status != 2
+        AND u.username != 'admin'
+        <!-- 条件查询 -->
+        <if test="userRequest.username != null and userRequest.username != ''">
+            AND u.username LIKE CONCAT('%', #{userRequest.username}, '%')
+        </if>
+        <if test="userRequest.status != null">
+            AND u.status = #{userRequest.status}
+        </if>
+        <!-- 如果指定了 agentId，则只查该代理商下的用户（且 dept_type=1） -->
+        <if test="userRequest.agentId != null">
+            AND u.dept_type = 1 AND u.dept_id = #{userRequest.agentId}
+        </if>
+        <!-- 如果指定了 storeId，则只查该门店下的用户（且 dept_type=2） -->
+        <if test="userRequest.storeId != null">
+            AND u.dept_type = 2 AND u.dept_id = #{userRequest.storeId}
+        </if>
+        <!-- ========== 权限控制逻辑 ========== -->
+        <choose>
+            <!-- 1. 超级管理员：无限制 -->
+            <when test="isAdmin == true">
+                <!-- 无额外条件 -->
+            </when>
+            <!-- 2. 门店管理员（dept_type=2）：只能查看自己所在门店的用户 -->
+            <when test="currentDeptType == 2">
+                <!-- 只能查 dept_type=2 且 dept_id 等于自己所在门店的用户 -->
+                AND u.dept_type = 2
+                AND u.dept_id = #{currentDeptId}
+            </when>
+            <!-- 3. 代理商管理员（dept_type=1） -->
+            <when test="currentDeptType == 1">
+                AND (
+                <!-- (a) 代理商用户 -->
+                (u.dept_type = 1 AND a.agent_id IS NOT NULL
+                <if test="currentProvinceCode != null and currentProvinceCode != ''">
+                    AND a.province_code = #{currentProvinceCode}
+                </if>
+                <if test="currentCityCode != null and currentCityCode != ''">
+                    AND a.city_code = #{currentCityCode}
+                </if>
+                <if test="currentDistrictCode != null and currentDistrictCode != ''">
+                    AND a.district_code = #{currentDistrictCode}
+                </if>
+                )
+                OR
+                <!-- (b) 门店用户 -->
+                (u.dept_type = 2 AND s.store_id IS NOT NULL
+                <if test="currentProvinceCode != null and currentProvinceCode != ''">
+                    AND s.province_code = #{currentProvinceCode}
+                </if>
+                <if test="currentCityCode != null and currentCityCode != ''">
+                    AND s.city_code = #{currentCityCode}
+                </if>
+                <if test="currentDistrictCode != null and currentDistrictCode != ''">
+                    AND s.district_code = #{currentDistrictCode}
+                </if>
+                )
+                )
+            </when>
+            <!-- 4. 其他用户（如未分配部门）：无数据权限 -->
+            <otherwise>
+                AND 1 = 0
+            </otherwise>
+        </choose>
+    </select>
+
+</mapper>

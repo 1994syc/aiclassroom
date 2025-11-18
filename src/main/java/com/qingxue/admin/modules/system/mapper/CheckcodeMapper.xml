@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.qingxue.admin.modules.system.mapper.CheckcodeMapper">
+
+    <!-- 验证验证码是否有效 -->
+    <select id="verifyCheckCode" resultType="java.lang.Integer">
+        select
+        count(1)
+        from
+        megasee_sxjiaoxue_msg.t_checkcode_info
+        <where>
+            receiver=#{receiver}
+            and checkcode=#{checkcode}
+            and invalid_time &gt; now()
+            and create_time &lt; now()
+        </where>
+    </select>
+
+</mapper>

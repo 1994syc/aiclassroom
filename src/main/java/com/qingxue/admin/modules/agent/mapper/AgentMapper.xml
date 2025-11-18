@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.qingxue.admin.modules.agent.mapper.AgentMapper">
+    <resultMap id="BaseResultMap" type="com.qingxue.admin.common.entity.Agent">
+        <id column="agent_id" property="agentId"/>
+        <result column="agent_name" property="agentName"/>
+        <result column="manager_name" property="managerName"/>
+        <result column="user_id" property="userId"/>
+        <result column="account" property="account"/>
+        <result column="status" property="status"/>
+        <result column="level" property="level"/>
+        <result column="province_code" property="provinceCode"/>
+        <result column="city_code" property="cityCode"/>
+        <result column="district_code" property="districtCode"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="region_name" property="regionName"/>
+        <result column="create_time" property="createTime"/>
+
+    </resultMap>
+
+    <resultMap id="SimpleResultMap" type="com.qingxue.admin.common.entity.Agent">
+        <id column="agent_id" property="agentId"/>
+        <result column="agent_name" property="agentName"/>
+        <result column="manager_name" property="managerName"/>
+        <result column="user_id" property="userId"/>
+        <result column="account" property="account"/>
+        <result column="status" property="status"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="region_name" property="regionName"/>
+
+    </resultMap>
+
+    <resultMap id="AgentWithParentResultMap" type="com.qingxue.admin.common.entity.vo.AgentVO">
+        <!-- 主代理商字段映射 -->
+        <id column="a_agent_id" property="agentId"/>
+        <result column="a_agent_name" property="agentName"/>
+        <result column="a_manager_name" property="managerName"/>
+        <result column="a_user_id" property="userId"/>
+        <result column="a_account" property="account"/>
+        <result column="a_status" property="status"/>
+        <result column="a_level" property="level"/>
+        <result column="a_province_code" property="provinceCode"/>
+        <result column="a_city_code" property="cityCode"/>
+        <result column="a_district_code" property="districtCode"/>
+        <result column="a_parent_id" property="parentId"/>
+        <result column="a_region_name" property="regionName"/>
+        <result column="a_create_time" property="createTime"/>
+        <result column="a_update_time" property="updateTime"/>
+
+        <!-- 父级代理商字段映射 -->
+        <association property="parentAgent" javaType="com.qingxue.admin.common.entity.Agent">
+            <id column="p_agent_id" property="agentId"/>
+            <result column="p_agent_name" property="agentName"/>
+            <result column="p_manager_name" property="managerName"/>
+            <result column="p_user_id" property="userId"/>
+            <result column="p_account" property="account"/>
+            <result column="p_status" property="status"/>
+            <result column="p_level" property="level"/>
+            <result column="p_province_code" property="provinceCode"/>
+            <result column="p_city_code" property="cityCode"/>
+            <result column="p_district_code" property="districtCode"/>
+            <result column="p_parent_id" property="parentId"/>
+            <result column="p_region_name" property="regionName"/>
+            <result column="p_create_time" property="createTime"/>
+            <result column="p_update_time" property="updateTime"/>
+        </association>
+    </resultMap>
+
+    <insert id="insertAgent" parameterType="com.qingxue.admin.common.entity.Agent" useGeneratedKeys="true"
+            keyProperty="agentId">
+        INSERT INTO t_agent (agent_name, manager_name, user_id, account, status, level, province_code, city_code,
+                             district_code, region_name, parent_id, create_time, update_time)
+        VALUES (#{agentName}, #{managerName}, #{userId}, #{account}, #{status}, #{level}, #{provinceCode}, #{cityCode},
+                #{districtCode}, #{regionName}, #{parentId}, NOW(), NOW())
+    </insert>
+
+    <update id="updateAgent" parameterType="com.qingxue.admin.common.entity.Agent">
+        UPDATE t_agent
+        SET agent_name=#{agentName},
+            manager_name=#{managerName},
+            status=#{status},
+            level=#{level},
+            province_code=#{provinceCode},
+            city_code=#{cityCode},
+            district_code=#{districtCode},
+            region_name=#{regionName},
+            parent_id=#{parentId},
+            update_time=NOW()
+        WHERE agent_id = #{agentId}
+    </update>
+
+    <update id="deleteAgent" parameterType="long">
+        UPDATE t_agent
+        SET agent_name=agent_name,
+            status=2
+        WHERE agent_id = #{agentId}
+    </update>
+
+    <select id="selectById" resultMap="BaseResultMap" parameterType="long">
+        SELECT *
+        FROM t_agent
+        WHERE agent_id = #{agentId}
+        LIMIT 1
+    </select>
+
+    <select id="selectAgentList" resultMap="SimpleResultMap" parameterType="map">
+        select * from t_agent
+        <where>
+            status = 0
+            <if test="agentName != null and agentName != ''">
+                and agent_name like CONCAT('%', #{agentName}, '%')
+            </if>
+            <if test="status != null">
+                and status = #{status}
+            </if>
+        </where>
+        order by create_time desc
+    </select>
+
+    <select id="selectByParentId" resultMap="BaseResultMap" parameterType="long">
+        SELECT *
+        FROM t_agent
+        WHERE agent_id = #{parentId}
+    </select>
+
+    <select id="selectAgentListWithParent" resultMap="AgentWithParentResultMap">
+        SELECT
+        a.agent_id AS a_agent_id,
+        a.agent_name AS a_agent_name,
+        a.manager_name AS a_manager_name,
+        a.user_id AS a_user_id,
+        a.account AS a_account,
+        a.status AS a_status,
+        a.level AS a_level,
+        # a.province_code AS a_province_code,
+        # a.city_code AS a_city_code,
+        # a.district_code AS a_district_code,
+        a.parent_id AS a_parent_id,
+        a.region_name AS a_region_name,
+        a.create_time AS a_create_time,
+
+        p.agent_id AS p_agent_id,
+        p.agent_name AS p_agent_name,
+        p.manager_name AS p_manager_name,
+        p.user_id AS p_user_id,
+        p.account AS p_account,
+        p.status AS p_status,
+        p.level AS p_level,
+        # p.province_code AS p_province_code,
+        # p.city_code AS p_city_code,
+        # p.district_code AS p_district_code,
+        p.parent_id AS p_parent_id,
+        p.region_name AS p_region_name,
+        p.create_time AS p_create_time
+        FROM t_agent a
+        LEFT JOIN t_agent p ON a.parent_id = p.agent_id
+        <where>
+            <if test="agentName != null and agentName != ''">
+                AND a.agent_name LIKE CONCAT('%', #{agentName}, '%')
+            </if>
+            <if test="status != null">
+                AND a.status = #{status}
+            </if>
+        </where>
+        ORDER BY a.create_time DESC
+    </select>
+
+</mapper>
