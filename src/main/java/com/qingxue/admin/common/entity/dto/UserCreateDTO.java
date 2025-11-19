@@ -23,6 +23,8 @@ public class UserCreateDTO implements Serializable {
 
     private String email;
 
+    private String remark;
+
     private Integer level; //1省 2市 3区
 
 }

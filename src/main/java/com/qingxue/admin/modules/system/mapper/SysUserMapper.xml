@@ -13,6 +13,7 @@
         <result column="province_code" property="provinceCode"/>
         <result column="city_code" property="cityCode"/>
         <result column="district_code" property="districtCode"/>
+        <result column="agent_id" property="agentId"/>
     </resultMap>
 
     <resultMap id="UserMap" type="com.qingxue.admin.common.entity.SysUser">
@@ -22,6 +23,8 @@
         <result column="status" property="status"/>
         <result column="dept_id" property="deptId"/>
         <result column="dept_type" property="deptType"/>
+        <result column="remark" property="remark"/>
+        <result column="email" property="email"/>
         <result column="create_time" property="createTime"/>
         <result column="is_primary" property="isPrimary"/>
         <result column="agent_name" property="agentName"/>
@@ -29,10 +32,17 @@
     </resultMap>
 
     <select id="selectByUsername" resultMap="BaseResultMap" parameterType="string">
-        SELECT u.*, a.province_code, a.city_code, a.district_code
+        SELECT u.*,
+               a.province_code,
+               a.city_code,
+               a.district_code,
+               a.agent_id,
+               s.store_id
         FROM sys_user u
                  LEFT JOIN t_agent a ON u.dept_id = a.agent_id AND u.dept_type = 1
+                 LEFT JOIN t_store s ON u.dept_id = s.store_id AND u.dept_type = 2
         WHERE u.username = #{username}
+          and u.status != 2
         LIMIT 1
     </select>
 
@@ -46,9 +56,9 @@
 
     <insert id="insertUser" parameterType="com.qingxue.admin.common.entity.SysUser" useGeneratedKeys="true"
             keyProperty="userId">
-        INSERT INTO sys_user (username, password, nick_name, status, dept_id, dept_type, is_primary, create_by,
+        INSERT INTO sys_user (username, password, nick_name, status, dept_id, dept_type, is_primary, create_by,remark, email,
                               create_time, update_time)
-        VALUES (#{username}, #{password}, #{nickName}, 0, #{deptId}, #{deptType}, #{isPrimary}, #{createBy},
+        VALUES (#{username}, #{password}, #{nickName}, 0, #{deptId}, #{deptType}, #{isPrimary}, #{createBy},#{remark},#{email},
                 NOW(), NOW())
     </insert>
 
@@ -78,7 +88,7 @@
           AND status != 2
     </select>
 
-    <update id="deleteUser" parameterType="long">
+    <update id="deleteUser" parameterType="String">
         UPDATE sys_user
         SET status = 2
         WHERE username = #{username}
@@ -86,14 +96,33 @@
 
     <update id="updateUserInfo">
         UPDATE sys_user
-        SET email       = #{email},
+        <set>
+            <if test="nickName != null and nickName != ''">
+                nick_name = #{nickName},
+            </if>
+            <if test="deptId != null">
+                dept_id = #{deptId},
+            </if>
+            <if test="deptType != null">
+                dept_type = #{deptType},
+            </if>
+            <if test="email != null">
+                email = #{email},
+            </if>
+            <if test="remark != null">
+                remark = #{remark},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
             update_time = NOW()
+        </set>
         WHERE username = #{username}
     </update>
 
     <select id="selectUserList" resultMap="UserMap">
         SELECT
-        u.user_id, u.username, u.nick_name, u.status, u.is_primary, u.dept_type, u.create_time,
+        u.user_id, u.username, u.nick_name, u.status, u.is_primary, u.dept_type, u.create_time,u.email,u.remark,
         CASE
         WHEN u.dept_type = 1 THEN a.agent_name
         WHEN u.dept_type = 2 THEN sa.agent_name

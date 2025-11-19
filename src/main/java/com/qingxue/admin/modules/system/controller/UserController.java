@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * 代码描述:
+ * 代码描述: 用户管理
  * Company: 北京执象科技有限公司
  *
  * @author ShiYongChuang
@@ -64,6 +64,8 @@ public class UserController {
             request.setDeptId(currentUser.getDeptId());
             request.setDeptType(currentUser.getDeptType());
 
+
+            PageHelper.startPage(request.getPageNum(), request.getPageSize(),true);
             // 查询用户列表
             List<SysUser> userList = sysUserMapper.selectUserList(request, isAdmin);
 
@@ -76,7 +78,6 @@ public class UserController {
         }
     }
 
-    //新增用户（所有登录用户都可以新增用户）
     @PostMapping("/create")
     @Transactional
     public ApiResponse createUser(@Validated @RequestBody UserCreateDTO userCreateDTO) {
@@ -114,6 +115,8 @@ public class UserController {
             user.setNickName(userCreateDTO.getNickName());
             user.setDeptId(Long.valueOf(userCreateDTO.getDeptId()));
             user.setDeptType(userCreateDTO.getDeptType());
+            user.setEmail(userCreateDTO.getEmail());
+            user.setRemark(userCreateDTO.getRemark());
 
             // 设置创建者
             user.setCreateBy(currentUser.getUsername());
@@ -211,4 +214,46 @@ public class UserController {
             return ApiResponse.error("删除失败：" + e.getMessage());
         }
     }
+
+    @PostMapping("/update")
+    public ApiResponse updateUser(@Validated @RequestBody UserCreateDTO request) {
+        try {
+            // 获取当前登录用户
+            LoginUser currentUser = SecurityUtil.getCurrentUser();
+            if (currentUser == null) {
+                return ApiResponse.error(HttpStatus.UNAUTHORIZED.value(), "用户未登录");
+            }
+
+            // 检查要修改的用户是否存在
+            SysUser existingUser = sysUserMapper.selectByUsername(request.getUsername());
+            if (existingUser == null) {
+                return ApiResponse.error("用户不存在");
+            }
+
+            // 权限校验 - 检查是否有权限修改目标用户
+            if (!userPermissionService.hasPermissionToOperateUser(currentUser, request.getUsername())) {
+                return ApiResponse.error(HttpStatus.FORBIDDEN.value(), "没有权限修改该用户信息");
+            }
+
+            // 转换DTO为实体
+            SysUser user = new SysUser();
+            user.setUsername(request.getUsername());
+            user.setNickName(request.getNickName());
+//            user.setDeptId(Long.valueOf(request.getDeptId()));
+//            user.setDeptType(request.getDeptType());
+            user.setEmail(request.getEmail());
+            user.setRemark(request.getRemark());
+
+            // 更新用户信息
+            int result = sysUserMapper.updateUserInfo(user);
+            if (result > 0) {
+                return ApiResponse.success("用户信息更新成功");
+            } else {
+                return ApiResponse.error("用户信息更新失败");
+            }
+        } catch (Exception e) {
+            return ApiResponse.error("更新失败：" + e.getMessage());
+        }
+    }
+
 }

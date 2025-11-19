@@ -32,4 +32,6 @@ public class UserRequest {
     private Integer deptType;
     private Long deptId;
 
+
+
 }

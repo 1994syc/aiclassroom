@@ -22,6 +22,7 @@ public class SysUser implements Serializable {
     private String createBy;
     private Date createTime;
     private Date updateTime;
+    private String remark;
 
     //非数据库
     private String provinceCode;
@@ -29,4 +30,6 @@ public class SysUser implements Serializable {
     private String districtCode;
     private String agentName;
     private String storeName;
+    private Integer agentId;
+
 }
