@@ -24,8 +24,8 @@
         <id column="agent_id" property="agentId"/>
         <result column="agent_name" property="agentName"/>
         <result column="manager_name" property="managerName"/>
-        <result column="user_id" property="userId"/>
-        <result column="account" property="account"/>
+<!--        <result column="user_id" property="userId"/>-->
+<!--        <result column="account" property="account"/>-->
         <result column="status" property="status"/>
         <result column="parent_id" property="parentId"/>
         <result column="region_name" property="regionName"/>
@@ -41,6 +41,7 @@
         <result column="a_account" property="account"/>
         <result column="a_status" property="status"/>
         <result column="a_level" property="level"/>
+        <result column="a_email" property="email"/>
         <result column="a_province_code" property="provinceCode"/>
         <result column="a_city_code" property="cityCode"/>
         <result column="a_district_code" property="districtCode"/>
@@ -48,23 +49,24 @@
         <result column="a_region_name" property="regionName"/>
         <result column="a_create_time" property="createTime"/>
         <result column="a_update_time" property="updateTime"/>
+        <result column="store_count" property="storeCount"/>
 
         <!-- 父级代理商字段映射 -->
         <association property="parentAgent" javaType="com.qingxue.admin.common.entity.Agent">
             <id column="p_agent_id" property="agentId"/>
             <result column="p_agent_name" property="agentName"/>
-            <result column="p_manager_name" property="managerName"/>
-            <result column="p_user_id" property="userId"/>
-            <result column="p_account" property="account"/>
-            <result column="p_status" property="status"/>
-            <result column="p_level" property="level"/>
-            <result column="p_province_code" property="provinceCode"/>
-            <result column="p_city_code" property="cityCode"/>
-            <result column="p_district_code" property="districtCode"/>
-            <result column="p_parent_id" property="parentId"/>
-            <result column="p_region_name" property="regionName"/>
-            <result column="p_create_time" property="createTime"/>
-            <result column="p_update_time" property="updateTime"/>
+<!--            <result column="p_manager_name" property="managerName"/>-->
+<!--            <result column="p_user_id" property="userId"/>-->
+<!--            <result column="p_account" property="account"/>-->
+<!--            <result column="p_status" property="status"/>-->
+<!--            <result column="p_level" property="level"/>-->
+<!--            <result column="p_province_code" property="provinceCode"/>-->
+<!--            <result column="p_city_code" property="cityCode"/>-->
+<!--            <result column="p_district_code" property="districtCode"/>-->
+<!--            <result column="p_parent_id" property="parentId"/>-->
+<!--            <result column="p_region_name" property="regionName"/>-->
+<!--            <result column="p_create_time" property="createTime"/>-->
+<!--            <result column="p_update_time" property="updateTime"/>-->
         </association>
     </resultMap>
 
@@ -78,16 +80,36 @@
 
     <update id="updateAgent" parameterType="com.qingxue.admin.common.entity.Agent">
         UPDATE t_agent
-        SET agent_name=#{agentName},
-            manager_name=#{managerName},
-            status=#{status},
-            level=#{level},
-            province_code=#{provinceCode},
-            city_code=#{cityCode},
-            district_code=#{districtCode},
-            region_name=#{regionName},
-            parent_id=#{parentId},
-            update_time=NOW()
+        <set>
+            <if test="agentName != null and agentName != ''">
+                agent_name = #{agentName},
+            </if>
+            <if test="managerName != null and managerName != ''">
+                manager_name = #{managerName},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+            <if test="level != null">
+                level = #{level},
+            </if>
+            <if test="provinceCode != null and provinceCode != ''">
+                province_code = #{provinceCode},
+            </if>
+            <if test="cityCode != null and cityCode != ''">
+                city_code = #{cityCode},
+            </if>
+            <if test="districtCode != null and districtCode != ''">
+                district_code = #{districtCode},
+            </if>
+            <if test="regionName != null and regionName != ''">
+                region_name = #{regionName},
+            </if>
+            <if test="parentId != null">
+                parent_id = #{parentId},
+            </if>
+            update_time = NOW()
+        </set>
         WHERE agent_id = #{agentId}
     </update>
 
@@ -115,8 +137,11 @@
             <if test="status != null">
                 and status = #{status}
             </if>
+            <if test="agentId != null">
+                and agent_id = #{agentId}
+            </if>
         </where>
-        order by create_time desc
+        order by province_code, city_code, district_code
     </select>
 
     <select id="selectByParentId" resultMap="BaseResultMap" parameterType="long">
@@ -134,26 +159,16 @@
         a.account AS a_account,
         a.status AS a_status,
         a.level AS a_level,
-        # a.province_code AS a_province_code,
-        # a.city_code AS a_city_code,
-        # a.district_code AS a_district_code,
+        a.level AS a_email,
+        a.province_code AS a_province_code,
+        a.city_code AS a_city_code,
+        a.district_code AS a_district_code,
         a.parent_id AS a_parent_id,
         a.region_name AS a_region_name,
         a.create_time AS a_create_time,
-
         p.agent_id AS p_agent_id,
         p.agent_name AS p_agent_name,
-        p.manager_name AS p_manager_name,
-        p.user_id AS p_user_id,
-        p.account AS p_account,
-        p.status AS p_status,
-        p.level AS p_level,
-        # p.province_code AS p_province_code,
-        # p.city_code AS p_city_code,
-        # p.district_code AS p_district_code,
-        p.parent_id AS p_parent_id,
-        p.region_name AS p_region_name,
-        p.create_time AS p_create_time
+        (SELECT COUNT(*) FROM t_store s WHERE s.agent_id = a.agent_id AND s.status != 2) AS store_count
         FROM t_agent a
         LEFT JOIN t_agent p ON a.parent_id = p.agent_id
         <where>
@@ -163,8 +178,45 @@
             <if test="status != null">
                 AND a.status = #{status}
             </if>
+            <if test="provinceCode != null and provinceCode != ''">
+                AND a.province_code = #{provinceCode}
+            </if>
         </where>
         ORDER BY a.create_time DESC
+    </select>
+
+    <select id="selectByAreaCode" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_agent
+        WHERE level = #{level}
+        <choose>
+            <when test="level == 1">
+                <if test="agent.provinceCode != null and agent.provinceCode != ''">
+                    AND province_code = #{agent.provinceCode}
+                </if>
+            </when>
+            <when test="level == 2">
+                <if test="agent.provinceCode != null and agent.provinceCode != ''">
+                    AND province_code = #{agent.provinceCode}
+                </if>
+                <if test="agent.cityCode != null and agent.cityCode != ''">
+                    AND city_code = #{agent.cityCode}
+                </if>
+            </when>
+            <when test="level == 3">
+                <if test="agent.provinceCode != null and agent.provinceCode != ''">
+                    AND province_code = #{agent.provinceCode}
+                </if>
+                <if test="agent.cityCode != null and agent.cityCode != ''">
+                    AND city_code = #{agent.cityCode}
+                </if>
+                <if test="agent.districtCode != null and agent.districtCode != ''">
+                    AND district_code = #{agent.districtCode}
+                </if>
+            </when>
+        </choose>
+        AND status != 2
+        LIMIT 1
     </select>
 
 </mapper>

@@ -2,11 +2,13 @@ package com.qingxue.admin.modules.system.server;
 
 import com.qingxue.admin.common.Constant;
 import com.qingxue.admin.common.entity.SysUser;
+import com.qingxue.admin.common.utils.SecurityUtils;
 import com.qingxue.admin.modules.system.mapper.CheckcodeMapper;
 import com.qingxue.admin.modules.system.mapper.SysUserMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
@@ -16,12 +18,13 @@ public class AuthService {
     private BCryptPasswordEncoder passwordEncoder;
     @Autowired
     private CheckcodeMapper checkcodeMapper;
+    @Autowired
+    private SecurityUtils securityUtils;
 
     public SysUser authenticate(String username, String rawPassword) {
         SysUser u = sysUserMapper.selectByUsername(username);
-        if (u == null) throw new RuntimeException("用户名或密码错误");
-        String ss = passwordEncoder.encode(rawPassword);
-        if (!passwordEncoder.matches(rawPassword, u.getPassword())) throw new RuntimeException("用户名或密码错误");
+        if (u == null) throw new RuntimeException("用户不存在");
+        if (!securityUtils.matches(rawPassword, u.getPassword())) throw new RuntimeException("用户名或密码错误");
         return u;
     }
 
@@ -29,6 +32,7 @@ public class AuthService {
         return sysUserMapper.selectRoleKeyByUserId(userId);
     }
 
+    @Transactional
     public void changePassword(String username, String oldPassword, String newPassword, Integer type) {
         // 获取用户信息
         SysUser user = sysUserMapper.selectByUsername(username);
@@ -38,12 +42,12 @@ public class AuthService {
 
         if (type == 1) { //更新密码
             // 验证旧密码
-            if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
+            if (!securityUtils.matches(oldPassword, user.getPassword())) {
                 throw new RuntimeException("旧密码错误");
             }
 
             // 验证新密码与旧密码不相同
-            if (passwordEncoder.matches(newPassword, user.getPassword())) {
+            if (securityUtils.matches(newPassword, user.getPassword())) {
                 throw new RuntimeException("新密码不能与旧密码相同");
             }
         } else { //重置密码
@@ -54,6 +58,7 @@ public class AuthService {
         updatePasswordWithValidation(user.getUserId(), newPassword);
     }
 
+    @Transactional
     public void forgotPassword(String phone, String smsCode, String newPassword) {
         // 1. 验证验证码
         if (checkcodeMapper.verifyCheckCode(phone, smsCode) <= 0) {
@@ -83,7 +88,7 @@ public class AuthService {
 
         // 可以添加更多密码强度验证规则
         // 例如：必须包含数字、字母、特殊字符等
-        // if (!password.matches("^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d@$!%*#?&]{6,}$")) {
+        // if (!securityUtils.matches("^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d@$!%*#?&]{6,}$")) {
         //     throw new RuntimeException("密码必须包含字母和数字");
         // }
 

@@ -22,6 +22,8 @@ public interface SysUserMapper {
 
     int insertUserRole(@Param("userId") Long userId, @Param("roleId") Long roleId);
 
+    int deleteUserRole(@Param("userId") Long userId);
+
     // 添加修改密码方法
     int updatePassword(@Param("userId") Long userId, @Param("password") String password);
 

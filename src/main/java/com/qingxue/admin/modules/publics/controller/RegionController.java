@@ -1,5 +1,6 @@
 package com.qingxue.admin.modules.publics.controller;
 
+import com.qingxue.admin.common.entity.ApiResponse;
 import com.qingxue.admin.common.entity.SysRegion;
 import com.qingxue.admin.modules.publics.mapper.SysRegionMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 代码描述:
+ * 代码描述: 行政区接口
  * Company: 北京执象科技有限公司
  *
  * @author ShiYongChuang
@@ -35,13 +36,13 @@ public class RegionController {
      * @return 区域列表
      */
     @GetMapping("/list")
-    public List<SysRegion> list(@RequestParam(required = false) Long id) {
+    public ApiResponse<List<SysRegion>> list(@RequestParam(required = false) Long id) {
         if (id == null) {
             // 无参数，返回所有省和直辖市列表
-            return sysRegionMapper.selectProvinces();
+            return ApiResponse.success(sysRegionMapper.selectProvinces());
         } else {
             // 有参数，根据父级ID查询子区域列表
-            return sysRegionMapper.selectByParentId(id);
+            return ApiResponse.success(sysRegionMapper.selectByParentId(id));
         }
     }
 

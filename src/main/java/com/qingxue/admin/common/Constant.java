@@ -5,7 +5,7 @@ package com.qingxue.admin.common;
  * Company: 北京执象科技有限公司
  *
  * @author ShiYongChuang
- * @since 2025/11/12 11:39
+ * @since 2025/11/14 11:39
  */
 
 public class Constant {

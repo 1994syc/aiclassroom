@@ -95,12 +95,10 @@
         SELECT *
         FROM t_store
         WHERE status = 0
-          AND (
-            ST_Distance_Sphere(
+          AND ST_Distance_Sphere(
                     POINT(#{longitude}, #{latitude}),
                     POINT(longitude, latitude)
-            ) &lt;= 3000
-            )
+            ) &lt;= #{radius, jdbcType=DOUBLE, javaType=java.lang.Double, mode=IN}
           AND longitude IS NOT NULL
           AND latitude IS NOT NULL
     </select>

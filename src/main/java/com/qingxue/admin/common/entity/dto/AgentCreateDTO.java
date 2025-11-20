@@ -12,5 +12,6 @@ public class AgentCreateDTO {
     private String cityCode;
     private String districtCode;
     private String createBy;
-    private Long parentId;
+    private String email;
+    private String regionName;
 }

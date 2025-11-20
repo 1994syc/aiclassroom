@@ -7,6 +7,7 @@ import com.qingxue.admin.common.utils.SpringContextUtil;
 import com.qingxue.admin.framework.security.LoginUser;
 import com.qingxue.admin.modules.system.server.RequestLogService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -28,6 +29,8 @@ import java.util.UUID;
 @Slf4j
 @Component
 public class DetailedLoggingFilter extends OncePerRequestFilter {
+
+    private RequestLogService requestLogService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -89,20 +92,12 @@ public class DetailedLoggingFilter extends OncePerRequestFilter {
     private void saveLogAsync(RequestLog requestLog) {
         log.info("{}", requestLog.toString());
         try {
-            // 通过SpringContextUtil获取bean
-            RequestLogService asyncRequestLogService = SpringContextUtil.getBean(RequestLogService.class);
-            asyncRequestLogService.saveRequestLogAsync(requestLog);
+            if (requestLogService == null) {
+                requestLogService = SpringContextUtil.getBean(RequestLogService.class);
+            }
+            requestLogService.saveRequestLogAsync(requestLog);
         } catch (Exception e) {
             log.error("提交异步任务时出错", e);
-            // 如果异步保存失败，则直接同步保存
-            try {
-                RequestLogService asyncRequestLogService = SpringContextUtil.getBean(RequestLogService.class);
-                // 通过反射调用同步方法
-                asyncRequestLogService.getClass().getMethod("saveRequestLogAsync", RequestLog.class)
-                        .invoke(asyncRequestLogService, requestLog);
-            } catch (Exception ex) {
-                log.error("同步保存请求日志时出错", ex);
-            }
         }
     }
 
@@ -150,7 +145,9 @@ public class DetailedLoggingFilter extends OncePerRequestFilter {
         if (content.length > 0 && content.length <= 5000) { // 限制长度避免存储过大内容
             return JSON.parseObject(new String(content, StandardCharsets.UTF_8));
         }
-        return new JSONObject();
+        JSONObject j = new JSONObject();
+        j.put("row", new String(content, StandardCharsets.UTF_8));
+        return j;
     }
 
     /**

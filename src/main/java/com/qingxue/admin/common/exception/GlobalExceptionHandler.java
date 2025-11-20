@@ -7,6 +7,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -45,5 +46,16 @@ public class GlobalExceptionHandler {
         response.put("timestamp", System.currentTimeMillis());
         log.error(response.toString());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+    }
+
+    @ExceptionHandler(SQLIntegrityConstraintViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleSQLIntegrityConstraintViolationException(SQLIntegrityConstraintViolationException e) {
+        Map<String, Object> response = new HashMap<>();
+        response.put("code", HttpStatus.CONFLICT.value());
+        response.put("message", "数据冲突：该记录已存在或违反唯一性约束");
+        response.put("data", null);
+        response.put("timestamp", System.currentTimeMillis());
+        log.error("数据库约束违反异常: ", e);
+        return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 }

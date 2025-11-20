@@ -31,6 +31,11 @@
         <result column="store_name" property="storeName"/>
     </resultMap>
 
+    <delete id="deleteUserRole">
+        DELETE FROM sys_user_role
+        WHERE user_id = #{userId}
+    </delete>
+
     <select id="selectByUsername" resultMap="BaseResultMap" parameterType="string">
         SELECT u.*,
                a.province_code,
@@ -56,9 +61,11 @@
 
     <insert id="insertUser" parameterType="com.qingxue.admin.common.entity.SysUser" useGeneratedKeys="true"
             keyProperty="userId">
-        INSERT INTO sys_user (username, password, nick_name, status, dept_id, dept_type, is_primary, create_by,remark, email,
+        INSERT INTO sys_user (username, password, nick_name, status, dept_id, dept_type, is_primary, create_by, remark,
+                              email,
                               create_time, update_time)
-        VALUES (#{username}, #{password}, #{nickName}, 0, #{deptId}, #{deptType}, #{isPrimary}, #{createBy},#{remark},#{email},
+        VALUES (#{username}, #{password}, #{nickName}, 0, #{deptId}, #{deptType}, #{isPrimary}, #{createBy}, #{remark},
+                #{email},
                 NOW(), NOW())
     </insert>
 
@@ -158,37 +165,37 @@
                 <!-- 无额外条件 -->
             </when>
             <!-- 2. 门店管理员（dept_type=2）：只能查看自己所在门店的用户 -->
-            <when test="currentDeptType == 2">
+            <when test="userRequest.deptType == 2">
                 <!-- 只能查 dept_type=2 且 dept_id 等于自己所在门店的用户 -->
                 AND u.dept_type = 2
-                AND u.dept_id = #{currentDeptId}
+                AND u.dept_id = #{userRequest.deptId}
             </when>
             <!-- 3. 代理商管理员（dept_type=1） -->
-            <when test="currentDeptType == 1">
+            <when test="userRequest.deptType == 1">
                 AND (
                 <!-- (a) 代理商用户 -->
                 (u.dept_type = 1 AND a.agent_id IS NOT NULL
-                <if test="currentProvinceCode != null and currentProvinceCode != ''">
-                    AND a.province_code = #{currentProvinceCode}
+                <if test="userRequest.provinceCode != null and userRequest.provinceCode != ''">
+                    AND a.province_code = #{userRequest.provinceCode}
                 </if>
-                <if test="currentCityCode != null and currentCityCode != ''">
-                    AND a.city_code = #{currentCityCode}
+                <if test="userRequest.cityCode != null and userRequest.cityCode != ''">
+                    AND a.city_code = #{userRequest.cityCode}
                 </if>
-                <if test="currentDistrictCode != null and currentDistrictCode != ''">
-                    AND a.district_code = #{currentDistrictCode}
+                <if test="userRequest.districtCode != null and userRequest.districtCode != ''">
+                    AND a.district_code = #{userRequest.districtCode}
                 </if>
                 )
                 OR
                 <!-- (b) 门店用户 -->
                 (u.dept_type = 2 AND s.store_id IS NOT NULL
-                <if test="currentProvinceCode != null and currentProvinceCode != ''">
-                    AND s.province_code = #{currentProvinceCode}
+                <if test="userRequest.provinceCode != null and userRequest.provinceCode != ''">
+                    AND s.province_code = #{userRequest.provinceCode}
                 </if>
-                <if test="currentCityCode != null and currentCityCode != ''">
-                    AND s.city_code = #{currentCityCode}
+                <if test="userRequest.cityCode != null and userRequest.cityCode != ''">
+                    AND s.city_code = #{userRequest.cityCode}
                 </if>
-                <if test="currentDistrictCode != null and currentDistrictCode != ''">
-                    AND s.district_code = #{currentDistrictCode}
+                <if test="userRequest.districtCode != null and userRequest.districtCode != ''">
+                    AND s.district_code = #{userRequest.districtCode}
                 </if>
                 )
                 )
@@ -198,6 +205,7 @@
                 AND 1 = 0
             </otherwise>
         </choose>
+        order by create_time desc
     </select>
 
 </mapper>

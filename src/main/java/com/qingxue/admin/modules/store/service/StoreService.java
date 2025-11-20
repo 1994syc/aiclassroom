@@ -2,28 +2,35 @@ package com.qingxue.admin.modules.store.service;
 
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
+import com.qingxue.admin.common.entity.Agent;
 import com.qingxue.admin.common.entity.PageResult;
 import com.qingxue.admin.common.entity.Store;
 import com.qingxue.admin.common.entity.SysUser;
-import com.qingxue.admin.common.utils.SecurityUtil;
+import com.qingxue.admin.common.utils.SecurityUtils;
 import com.qingxue.admin.modules.store.mapper.StoreMapper;
 import com.qingxue.admin.modules.system.mapper.SysUserMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
 @Service
 public class StoreService {
 
+    @Value("${store.nearby.radius-meters:3000}")
+    private Integer defaultRadiusMeters;
+
     @Autowired
     private StoreMapper storeMapper;
     @Autowired
     private SysUserMapper sysUserMapper;
     @Autowired
-    private SecurityUtil securityUtil;
+    private SecurityUtils securityUtils;
 
     public List<Store> list(Map<String, Object> params) {
         return storeMapper.selectStoreList(params);
@@ -36,6 +43,7 @@ public class StoreService {
         return PageResult.of(pageInfo);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public boolean save(Store store, String currentUser) {
         // 检查管理员账号是否唯一
         SysUser existingUser = sysUserMapper.selectByUsername(store.getAccount());
@@ -43,13 +51,23 @@ public class StoreService {
             throw new UsernameNotFoundException("用户名已存在");
         }
 
-        //根据新增的经纬度, 查询周围3公里是否有其他门店的位置，如果存在则新增失败，返回提示。(代码计算或mysql计算都可以，能实现就行)
-        if (store.getLongitude() != null || store.getLatitude() != null) {
-            throw new RuntimeException("经纬度参数为空");
+        // 判断是否需要校验附近门店
+        BigDecimal longitude = store.getLongitude();
+        BigDecimal latitude = store.getLatitude();
+        if (longitude == null || latitude == null) {
+            throw new RuntimeException("门店经度和纬度均为必填项");
         }
+
+        // 防止前端传 0.000000,0.000000（北京海淀原点，会导致所有门店冲突）
+        if (longitude.compareTo(BigDecimal.ZERO) == 0 && latitude.compareTo(BigDecimal.ZERO) == 0) {
+            throw new RuntimeException("门店经纬度不能为 0,0，请选择真实位置");
+        }
+
+        // 3. 3公里范围内不能有其他门店
         List<Store> nearbyStores = storeMapper.selectNearbyStores(
-                store.getLongitude().doubleValue(),
-                store.getLatitude().doubleValue());
+                longitude.doubleValue(),
+                latitude.doubleValue(), defaultRadiusMeters.doubleValue());
+
         if (!nearbyStores.isEmpty()) {
             throw new RuntimeException("该位置3公里范围内已存在其他门店，请重新选择位置");
         }
@@ -58,7 +76,7 @@ public class StoreService {
         SysUser user = new SysUser();
         String username = store.getAccount();
         user.setUsername(username);
-        user.setPassword(securityUtil.getDefaultPassword(username));
+        user.setPassword(securityUtils.getDefaultPassword(username));
         user.setNickName(store.getManagerName());
         user.setDeptType(2);
         user.setIsPrimary(0);
@@ -71,6 +89,7 @@ public class StoreService {
         return true;
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public boolean update(Store store) {
         // 查询原始门店信息
         Store originalStore = storeMapper.selectStoreById(store.getStoreId());
@@ -83,4 +102,7 @@ public class StoreService {
         return true;
     }
 
+    public Store getById(Long id) {
+        return storeMapper.selectStoreById(id);
+    }
 }

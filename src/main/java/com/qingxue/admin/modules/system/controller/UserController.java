@@ -8,7 +8,7 @@ import com.qingxue.admin.common.entity.PageResult;
 import com.qingxue.admin.common.entity.SysUser;
 import com.qingxue.admin.common.entity.dto.UserCreateDTO;
 import com.qingxue.admin.common.entity.dto.UserRequest;
-import com.qingxue.admin.common.utils.SecurityUtil;
+import com.qingxue.admin.common.utils.SecurityUtils;
 import com.qingxue.admin.common.validation.ValidationGroups;
 import com.qingxue.admin.framework.security.LoginUser;
 import com.qingxue.admin.modules.system.mapper.SysUserMapper;
@@ -28,7 +28,7 @@ import java.util.List;
  * Company: 北京执象科技有限公司
  *
  * @author ShiYongChuang
- * @since 2025/11/17 09:27
+ * @since 2025/11/19 09:27
  */
 
 @RestController
@@ -38,7 +38,7 @@ public class UserController {
     @Autowired
     private AuthService authService;
     @Autowired
-    private SecurityUtil securityUtil;
+    private SecurityUtils securityUtils;
     @Autowired
     private UserPermissionService userPermissionService;
     @Autowired
@@ -49,7 +49,7 @@ public class UserController {
     @PostMapping("/listPage")
     public ApiResponse<PageResult<SysUser>> getUserPage(@RequestBody UserRequest request) {
         try {
-            LoginUser currentUser = SecurityUtil.getCurrentUser();
+            LoginUser currentUser = SecurityUtils.getCurrentUser();
             if (currentUser == null) {
                 return ApiResponse.error(HttpStatus.UNAUTHORIZED.value(), "用户未登录");
             }
@@ -65,7 +65,7 @@ public class UserController {
             request.setDeptType(currentUser.getDeptType());
 
 
-            PageHelper.startPage(request.getPageNum(), request.getPageSize(),true);
+            PageHelper.startPage(request.getPageNum(), request.getPageSize(), true);
             // 查询用户列表
             List<SysUser> userList = sysUserMapper.selectUserList(request, isAdmin);
 
@@ -79,11 +79,11 @@ public class UserController {
     }
 
     @PostMapping("/create")
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public ApiResponse createUser(@Validated @RequestBody UserCreateDTO userCreateDTO) {
         try {
             // 获取当前登录用户
-            LoginUser currentUser = SecurityUtil.getCurrentUser();
+            LoginUser currentUser = SecurityUtils.getCurrentUser();
             if (currentUser == null) {
                 return ApiResponse.error(HttpStatus.UNAUTHORIZED.value(), "用户未登录");
             }
@@ -121,7 +121,7 @@ public class UserController {
             // 设置创建者
             user.setCreateBy(currentUser.getUsername());
             user.setIsPrimary(1); //否
-            user.setPassword(securityUtil.getDefaultPassword(user.getUsername()));
+            user.setPassword(securityUtils.getDefaultPassword(user.getUsername()));
 
             // 插入用户
             int result = sysUserMapper.insertUser(user);
@@ -129,10 +129,11 @@ public class UserController {
             if (result > 0) {
                 return ApiResponse.success("用户创建成功");
             } else {
-                return ApiResponse.error("用户创建失败");
+                throw new RuntimeException("用户创建失败");
             }
         } catch (Exception e) {
-            return ApiResponse.error("创建失败：" + e.getMessage());
+            // 重新抛出异常以触发事务回滚
+            throw new RuntimeException("创建失败：" + e.getMessage(), e);
         }
     }
 
@@ -140,7 +141,7 @@ public class UserController {
     public ApiResponse changePassword(@Validated(ValidationGroups.ChangePassword.class) @RequestBody UserRequest request) {
         try {
             // 获取当前登录用户
-            LoginUser currentUser = SecurityUtil.getCurrentUser();
+            LoginUser currentUser = SecurityUtils.getCurrentUser();
             if (currentUser == null) {
                 return ApiResponse.error(HttpStatus.UNAUTHORIZED.value(), "用户未登录");
             }
@@ -162,7 +163,7 @@ public class UserController {
     public ApiResponse resetPassword(@Validated(ValidationGroups.ResetPassword.class) @RequestBody UserRequest request) {
         try {
             // 获取当前登录用户
-            LoginUser currentUser = SecurityUtil.getCurrentUser();
+            LoginUser currentUser = SecurityUtils.getCurrentUser();
             if (currentUser == null) {
                 return ApiResponse.error(HttpStatus.UNAUTHORIZED.value(), "用户未登录");
             }
@@ -181,6 +182,7 @@ public class UserController {
     }
 
     @PostMapping("/forgotPassword")
+    @Transactional
     public ApiResponse forgotPassword(@Validated(ValidationGroups.ForgotPassword.class) @RequestBody UserRequest request) {
         try {
             authService.forgotPassword(request.getUsername(), request.getSmsCode(), request.getNewPassword());
@@ -191,10 +193,11 @@ public class UserController {
     }
 
     @DeleteMapping("/{username}")
+    @Transactional
     public ApiResponse deleteUser(@PathVariable("username") String username) {
         try {
             // 不能删除自己
-            LoginUser currentUser = SecurityUtil.getCurrentUser();
+            LoginUser currentUser = SecurityUtils.getCurrentUser();
             if (currentUser == null) {
                 return ApiResponse.error(HttpStatus.UNAUTHORIZED.value(), "用户未登录");
             }
@@ -216,10 +219,11 @@ public class UserController {
     }
 
     @PostMapping("/update")
+    @Transactional
     public ApiResponse updateUser(@Validated @RequestBody UserCreateDTO request) {
         try {
             // 获取当前登录用户
-            LoginUser currentUser = SecurityUtil.getCurrentUser();
+            LoginUser currentUser = SecurityUtils.getCurrentUser();
             if (currentUser == null) {
                 return ApiResponse.error(HttpStatus.UNAUTHORIZED.value(), "用户未登录");
             }

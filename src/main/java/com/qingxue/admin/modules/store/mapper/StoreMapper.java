@@ -25,5 +25,6 @@ public interface StoreMapper {
      * @param latitude  纬度
      * @return 附近的门店列表
      */
-    List<Store> selectNearbyStores(@Param("longitude") Double longitude, @Param("latitude") Double latitude);
+    List<Store> selectNearbyStores(@Param("longitude") Double longitude, @Param("latitude") Double latitude
+            , @Param("radius") Double radius);
 }

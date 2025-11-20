@@ -32,23 +32,18 @@ public class AuthController {
 
     @PostMapping("/login")
     public ApiResponse login(@Validated(ValidationGroups.Login.class) @RequestBody LoginRequest req) {
-        try {
-            String username = req.getUsername();
-            String password = req.getPassword();
-            SysUser user = authService.authenticate(username, password);
-            String role = authService.getRoleKey(user.getUserId());
-            String token = jwtUtil.generateToken(user.getUserId(), role);
-            redisUtil.set(Constant.REDIS_TOKEN_KEY + token, username, expireSeconds);
-            Map<String, Object> result = new java.util.HashMap<>();
-            result.put(Constant.TOKEN, Constant.BEARER + token);
-            result.put(Constant.ROLE, role);
-            user.setPassword(null);
-            result.put("userInfo", user);
-//            result.put("username", user.getUsername());
-            return ApiResponse.success(result);
-        } catch (Exception e) {
-            throw new BadCredentialsException("登录失败：" + e.getMessage());
-        }
+        String username = req.getUsername();
+        String password = req.getPassword();
+        SysUser user = authService.authenticate(username, password);
+        String role = authService.getRoleKey(user.getUserId());
+        String token = jwtUtil.generateToken(user.getUserId(), role);
+        redisUtil.set(Constant.REDIS_TOKEN_KEY + token, username, expireSeconds);
+        Map<String, Object> result = new java.util.HashMap<>();
+        result.put(Constant.TOKEN, Constant.BEARER + token);
+        result.put(Constant.ROLE, role);
+        user.setPassword(null);
+        result.put("userInfo", user);
+        return ApiResponse.success(result);
     }
 
     @PostMapping("/logout")

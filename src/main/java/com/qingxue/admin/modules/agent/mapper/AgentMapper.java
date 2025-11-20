@@ -23,4 +23,8 @@ public interface AgentMapper {
     List<Agent> selectByParentId(@Param("parentId") Long parentId);
 
     List<AgentVO> selectAgentListWithParent(Map<String, Object> params);
+
+    Agent selectByAreaCode(@Param("agent") Agent agent, @Param("level") Integer level);
+
+
 }
