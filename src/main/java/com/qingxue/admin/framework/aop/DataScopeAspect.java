@@ -1,9 +1,5 @@
 package com.qingxue.admin.framework.aop;
 
-import com.qingxue.admin.common.Constant;
-import com.qingxue.admin.common.DataScopeContext;
-import com.qingxue.admin.common.annotation.DataScope;
-import com.qingxue.admin.framework.security.LoginUser;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -11,9 +7,14 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
+import com.qingxue.admin.common.Constant;
+import com.qingxue.admin.common.DataScopeContext;
+import com.qingxue.admin.common.annotation.DataScope;
+import com.qingxue.admin.framework.security.LoginUser;
+
 /**
- * Aspect sets a ThreadLocal context with region filters for MyBatis interceptor to consume.
- * Supports t_store and t_agent targets.
+ * Aspect sets a ThreadLocal context with region filters for MyBatis interceptor to consume. Supports t_store and
+ * t_agent targets.
  */
 @Aspect
 @Component
@@ -28,7 +29,7 @@ public class DataScopeAspect {
 
         try {
             if (auth != null && auth.getPrincipal() instanceof LoginUser) {
-                LoginUser loginUser = (LoginUser) auth.getPrincipal();
+                LoginUser loginUser = (LoginUser)auth.getPrincipal();
                 String roleKey = loginUser.getRoleKey();
 
                 if (roleKey != null) {

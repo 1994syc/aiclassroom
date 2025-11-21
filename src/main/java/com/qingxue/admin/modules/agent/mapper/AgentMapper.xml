@@ -24,8 +24,8 @@
         <id column="agent_id" property="agentId"/>
         <result column="agent_name" property="agentName"/>
         <result column="manager_name" property="managerName"/>
-<!--        <result column="user_id" property="userId"/>-->
-<!--        <result column="account" property="account"/>-->
+        <!--        <result column="user_id" property="userId"/>-->
+        <!--        <result column="account" property="account"/>-->
         <result column="status" property="status"/>
         <result column="parent_id" property="parentId"/>
         <result column="region_name" property="regionName"/>
@@ -55,18 +55,18 @@
         <association property="parentAgent" javaType="com.qingxue.admin.common.entity.Agent">
             <id column="p_agent_id" property="agentId"/>
             <result column="p_agent_name" property="agentName"/>
-<!--            <result column="p_manager_name" property="managerName"/>-->
-<!--            <result column="p_user_id" property="userId"/>-->
-<!--            <result column="p_account" property="account"/>-->
-<!--            <result column="p_status" property="status"/>-->
-<!--            <result column="p_level" property="level"/>-->
-<!--            <result column="p_province_code" property="provinceCode"/>-->
-<!--            <result column="p_city_code" property="cityCode"/>-->
-<!--            <result column="p_district_code" property="districtCode"/>-->
-<!--            <result column="p_parent_id" property="parentId"/>-->
-<!--            <result column="p_region_name" property="regionName"/>-->
-<!--            <result column="p_create_time" property="createTime"/>-->
-<!--            <result column="p_update_time" property="updateTime"/>-->
+            <!--            <result column="p_manager_name" property="managerName"/>-->
+            <!--            <result column="p_user_id" property="userId"/>-->
+            <!--            <result column="p_account" property="account"/>-->
+            <!--            <result column="p_status" property="status"/>-->
+            <!--            <result column="p_level" property="level"/>-->
+            <!--            <result column="p_province_code" property="provinceCode"/>-->
+            <!--            <result column="p_city_code" property="cityCode"/>-->
+            <!--            <result column="p_district_code" property="districtCode"/>-->
+            <!--            <result column="p_parent_id" property="parentId"/>-->
+            <!--            <result column="p_region_name" property="regionName"/>-->
+            <!--            <result column="p_create_time" property="createTime"/>-->
+            <!--            <result column="p_update_time" property="updateTime"/>-->
         </association>
     </resultMap>
 
@@ -116,7 +116,7 @@
     <update id="deleteAgent" parameterType="long">
         UPDATE t_agent
         SET agent_name=agent_name,
-            status=2
+            status    = 0
         WHERE agent_id = #{agentId}
     </update>
 
@@ -124,6 +124,7 @@
         SELECT *
         FROM t_agent
         WHERE agent_id = #{agentId}
+          and status != 2
         LIMIT 1
     </select>
 
@@ -148,6 +149,7 @@
         SELECT *
         FROM t_agent
         WHERE agent_id = #{parentId}
+          and status = 0
     </select>
 
     <select id="selectAgentListWithParent" resultMap="AgentWithParentResultMap">
@@ -159,7 +161,7 @@
         a.account AS a_account,
         a.status AS a_status,
         a.level AS a_level,
-        a.level AS a_email,
+        u.email AS a_email,
         a.province_code AS a_province_code,
         a.city_code AS a_city_code,
         a.district_code AS a_district_code,
@@ -170,8 +172,10 @@
         p.agent_name AS p_agent_name,
         (SELECT COUNT(*) FROM t_store s WHERE s.agent_id = a.agent_id AND s.status != 2) AS store_count
         FROM t_agent a
-        LEFT JOIN t_agent p ON a.parent_id = p.agent_id
+        LEFT JOIN t_agent p ON a.parent_id = p.agent_id and p.status != 2
+        LEFT JOIN sys_user u ON a.user_id = u.user_id
         <where>
+            a.status != 2
             <if test="agentName != null and agentName != ''">
                 AND a.agent_name LIKE CONCAT('%', #{agentName}, '%')
             </if>
@@ -189,6 +193,7 @@
         SELECT *
         FROM t_agent
         WHERE level = #{level}
+        AND status != 2
         <choose>
             <when test="level == 1">
                 <if test="agent.provinceCode != null and agent.provinceCode != ''">
@@ -215,8 +220,22 @@
                 </if>
             </when>
         </choose>
-        AND status != 2
         LIMIT 1
     </select>
 
+    <select id="selectExistingAgent" resultMap="BaseResultMap">
+        SELECT * FROM t_agent
+        WHERE status != 2
+        AND level = #{level}
+        <if test="provinceCode != null and provinceCode != ''">
+            AND province_code = #{provinceCode}
+        </if>
+        <if test="cityCode != null and cityCode != ''">
+            AND city_code = #{cityCode}
+        </if>
+        <if test="districtCode != null and districtCode != ''">
+            AND district_code = #{districtCode}
+        </if>
+        LIMIT 1
+    </select>
 </mapper>

@@ -1,7 +1,8 @@
 package com.qingxue.admin.common.config;
 
-import com.qingxue.admin.framework.security.JwtAuthenticationTokenFilter;
-import com.qingxue.admin.framework.security.UserDetailsServiceImpl;
+import java.util.ArrayList;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -15,9 +16,8 @@ import org.springframework.security.config.annotation.web.configuration.WebSecur
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-import java.util.ArrayList;
-import java.util.List;
-
+import com.qingxue.admin.framework.security.JwtAuthenticationTokenFilter;
+import com.qingxue.admin.framework.security.UserDetailsServiceImpl;
 
 @Configuration
 @EnableWebSecurity

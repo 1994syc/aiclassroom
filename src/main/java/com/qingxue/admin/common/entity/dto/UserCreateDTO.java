@@ -1,10 +1,11 @@
 package com.qingxue.admin.common.entity.dto;
 
-import lombok.Data;
+import java.io.Serializable;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
-import java.io.Serializable;
+
+import lombok.Data;
 
 @Data
 public class UserCreateDTO implements Serializable {
@@ -25,6 +26,6 @@ public class UserCreateDTO implements Serializable {
 
     private String remark;
 
-    private Integer level; //1省 2市 3区
+    private Integer level; // 1省 2市 3区
 
 }

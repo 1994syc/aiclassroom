@@ -1,11 +1,11 @@
 package com.qingxue.admin.modules.publics.mapper;
 
+import java.util.List;
 
-import com.qingxue.admin.common.entity.SysRegion;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-import java.util.List;
+import com.qingxue.admin.common.entity.SysRegion;
 
 /**
  * @author sycsy

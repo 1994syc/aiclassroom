@@ -1,10 +1,11 @@
 package com.qingxue.admin.common.entity;
 
+import java.util.Date;
+
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
-import lombok.Data;
 
-import java.util.Date;
+import lombok.Data;
 
 @Data
 public class RequestLog {

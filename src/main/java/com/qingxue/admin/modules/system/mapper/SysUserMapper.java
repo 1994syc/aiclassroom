@@ -1,11 +1,12 @@
 package com.qingxue.admin.modules.system.mapper;
 
-import com.qingxue.admin.common.entity.SysUser;
-import com.qingxue.admin.common.entity.dto.UserRequest;
+import java.util.List;
+
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-import java.util.List;
+import com.qingxue.admin.common.entity.SysUser;
+import com.qingxue.admin.common.entity.dto.UserRequest;
 
 @Mapper
 public interface SysUserMapper {

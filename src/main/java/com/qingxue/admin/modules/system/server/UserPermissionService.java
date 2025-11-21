@@ -1,11 +1,12 @@
 package com.qingxue.admin.modules.system.server;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
 import com.qingxue.admin.common.Constant;
 import com.qingxue.admin.common.entity.SysUser;
 import com.qingxue.admin.framework.security.LoginUser;
 import com.qingxue.admin.modules.system.mapper.SysUserMapper;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 @Service
 public class UserPermissionService {
@@ -16,35 +17,7 @@ public class UserPermissionService {
     /**
      * 检查当前用户是否有权限操作目标用户
      *
-     * @param currentUser  当前登录用户
-     * @param targetUserId 目标用户ID
-     * @return 是否有权限
-     */
-    public boolean hasPermissionToOperateUser(LoginUser currentUser, Long targetUserId) {
-        // 管理员拥有所有权限
-        if (currentUser.getRoleKey().contains(Constant.ROLE_ADMIN)) {
-            return true;
-        }
-
-        // 获取目标用户信息
-        SysUser targetUser = sysUserMapper.selectByUserId(targetUserId);
-        if (targetUser == null) {
-            return false;
-        }
-
-        // 检查是否是自己
-        if (currentUser.getUserId().equals(targetUserId)) {
-            return true;
-        }
-
-        // 根据不同角色检查权限
-        return hasPermissionBasedOnRole(currentUser, targetUser);
-    }
-
-    /**
-     * 检查当前用户是否有权限操作目标用户
-     *
-     * @param currentUser    当前登录用户
+     * @param currentUser 当前登录用户
      * @param targetUsername 目标用户名
      * @return 是否有权限
      */
@@ -73,99 +46,96 @@ public class UserPermissionService {
      * 根据角色检查权限
      *
      * @param currentUser 当前用户
-     * @param targetUser  目标用户
+     * @param targetUser 目标用户
      * @return 是否有权限
      */
     private boolean hasPermissionBasedOnRole(LoginUser currentUser, SysUser targetUser) {
         String currentRole = currentUser.getRoleKey();
-        Long currentUserId = currentUser.getUserId();
 
-        // 省级代理只能操作市级和区级代理
+        // 省级代理只能操作自己省、市、区范围内的用户
         if (currentRole.contains(Constant.ROLE_AGENT_PROVINCE)) {
-            return isProvinceAgentHasPermission(currentUser, targetUser);
-        }
-        // 市级代理只能操作区级代理
-        else if (currentRole.contains(Constant.ROLE_AGENT_CITY)) {
-            return isCityAgentHasPermission(currentUser, targetUser);
-        }
-        // 区级代理只能操作自己
-        else if (currentRole.contains(Constant.ROLE_AGENT_DISTRICT)) {
-            return false; // 区级代理只能操作自己，前面已经检查过了
-        }
-        // 门店管理员只能操作自己
-        else if (currentRole.contains(Constant.ROLE_STORE_MANAGER)) {
-            return false; // 门店管理员只能操作自己，前面已经检查过了
-        }
-
-        return false;
-    }
-
-    /**
-     * 省级代理权限检查
-     */
-    private boolean isProvinceAgentHasPermission(LoginUser currentUser, SysUser targetUser) {
-        // 获取目标用户的角色
-        String targetRole = sysUserMapper.selectRoleKeyByUserId(targetUser.getUserId());
-
-        // 省级代理可以操作市级代理和区级代理
-        if (targetRole.contains(Constant.ROLE_AGENT_CITY) || targetRole.contains(Constant.ROLE_AGENT_DISTRICT)) {
-            // 还需要检查区域权限，确保目标用户在当前用户的管辖范围内
             return isWithinProvinceJurisdiction(currentUser, targetUser);
         }
-
-        return false;
-    }
-
-    /**
-     * 市级代理权限检查
-     */
-    private boolean isCityAgentHasPermission(LoginUser currentUser, SysUser targetUser) {
-        // 获取目标用户的角色
-        String targetRole = sysUserMapper.selectRoleKeyByUserId(targetUser.getUserId());
-
-        // 市级代理只能操作区级代理
-        if (targetRole.contains(Constant.ROLE_AGENT_DISTRICT)) {
-            // 还需要检查区域权限，确保目标用户在当前用户的管辖范围内
+        // 市级代理只能操作自己市、区范围内的用户
+        else if (currentRole.contains(Constant.ROLE_AGENT_CITY)) {
             return isWithinCityJurisdiction(currentUser, targetUser);
+        }
+        // 区级代理只能操作自己区范围内的用户
+        else if (currentRole.contains(Constant.ROLE_AGENT_DISTRICT)) {
+            return isWithinDistrictJurisdiction(currentUser, targetUser);
+        }
+        // 门店管理员只能操作自己门店范围内的用户
+        else if (currentRole.contains(Constant.ROLE_STORE_MANAGER)) {
+            return isWithinStoreJurisdiction(currentUser, targetUser);
         }
 
         return false;
     }
 
     /**
-     * 检查目标用户是否在省级代理的管辖范围内
+     * 检查目标用户是否在省级代理的管辖范围内 省代管理自己省及下属市、区的所有用户
      */
     private boolean isWithinProvinceJurisdiction(LoginUser provinceAgent, SysUser targetUser) {
-        // 这里需要根据具体的业务逻辑来实现
-        // 例如检查目标用户的province_code是否与代理的province_code一致
-        // 由于具体实现依赖于业务数据结构，这里提供一个示例框架
         try {
-            // 示例逻辑：检查省份代码是否匹配
+            // 检查目标用户的省份代码是否与代理的省份代码一致
             if (provinceAgent.getProvinceCode() != null && targetUser.getProvinceCode() != null) {
                 return provinceAgent.getProvinceCode().equals(targetUser.getProvinceCode());
             }
         } catch (Exception e) {
-            // 处理可能的异常
             return false;
         }
         return false;
     }
 
     /**
-     * 检查目标用户是否在市级代理的管辖范围内
+     * 检查目标用户是否在市级代理的管辖范围内 市代管理自己市及下属区的所有用户
      */
     private boolean isWithinCityJurisdiction(LoginUser cityAgent, SysUser targetUser) {
-        // 这里需要根据具体的业务逻辑来实现
-        // 例如检查目标用户的city_code是否与代理的city_code一致
         try {
-            // 示例逻辑：检查城市代码是否匹配
-            if (cityAgent.getCityCode() != null && targetUser.getCityCode() != null) {
-                return cityAgent.getCityCode().equals(targetUser.getCityCode());
+            // 检查目标用户的市代码是否与代理的市代码一致
+            // 并且确保在同一省份内
+            if (cityAgent.getProvinceCode() != null && targetUser.getProvinceCode() != null
+                && cityAgent.getCityCode() != null && targetUser.getCityCode() != null) {
+                return cityAgent.getProvinceCode().equals(targetUser.getProvinceCode())
+                    && cityAgent.getCityCode().equals(targetUser.getCityCode());
             }
         } catch (Exception e) {
-            // 处理可能的异常
             return false;
         }
         return false;
+    }
+
+    /**
+     * 检查目标用户是否在区级代理的管辖范围内 区代管理自己区的所有用户
+     */
+    private boolean isWithinDistrictJurisdiction(LoginUser districtAgent, SysUser targetUser) {
+        try {
+            // 检查目标用户的区代码是否与代理的区代码一致
+            // 并且确保在同一市和省份内
+            if (districtAgent.getProvinceCode() != null && targetUser.getProvinceCode() != null
+                && districtAgent.getCityCode() != null && targetUser.getCityCode() != null
+                && districtAgent.getDistrictCode() != null && targetUser.getDistrictCode() != null) {
+                return districtAgent.getProvinceCode().equals(targetUser.getProvinceCode())
+                    && districtAgent.getCityCode().equals(targetUser.getCityCode())
+                    && districtAgent.getDistrictCode().equals(targetUser.getDistrictCode());
+            }
+        } catch (Exception e) {
+            return false;
+        }
+        return false;
+    }
+
+    /**
+     * 检查目标用户是否在门店管理员的管辖范围内 门店管理员只能管理自己的门店
+     */
+    private boolean isWithinStoreJurisdiction(LoginUser storeManager, SysUser targetUser) {
+        try {
+            // 门店管理员只能操作自己负责的门店
+            // 这里的逻辑取决于业务需求，比如门店管理员只能管理自己门店的用户
+            // 假设门店管理员只能管理与其关联的用户
+            return storeManager.getDeptId().equals(targetUser.getDeptId());
+        } catch (Exception e) {
+            return false;
+        }
     }
 }

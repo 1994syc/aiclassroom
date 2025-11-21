@@ -1,5 +1,12 @@
 package com.qingxue.admin.modules.system.controller;
 
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
 import com.qingxue.admin.common.Constant;
 import com.qingxue.admin.common.entity.ApiResponse;
 import com.qingxue.admin.common.entity.SysUser;
@@ -8,13 +15,6 @@ import com.qingxue.admin.common.utils.JwtUtil;
 import com.qingxue.admin.common.utils.RedisUtil;
 import com.qingxue.admin.common.validation.ValidationGroups;
 import com.qingxue.admin.modules.system.server.AuthService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -54,6 +54,5 @@ public class AuthController {
         }
         return ApiResponse.success();
     }
-
 
 }

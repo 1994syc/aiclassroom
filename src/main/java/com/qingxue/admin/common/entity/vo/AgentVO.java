@@ -1,11 +1,11 @@
 package com.qingxue.admin.common.entity.vo;
 
 import com.qingxue.admin.common.entity.Agent;
+
 import lombok.Data;
 
 /**
- * 代码描述:
- * Company: 北京执象科技有限公司
+ * 代码描述: Company: 北京执象科技有限公司
  *
  * @author ShiYongChuang
  * @since 2025/11/17 18:11

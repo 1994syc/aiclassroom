@@ -1,9 +1,9 @@
 package com.qingxue.admin.common.entity;
 
-import lombok.Data;
-
 import java.io.Serializable;
 import java.util.Date;
+
+import lombok.Data;
 
 @Data
 public class Agent implements Serializable {

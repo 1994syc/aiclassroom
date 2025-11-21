@@ -14,6 +14,8 @@
         <result column="city_code" property="cityCode"/>
         <result column="district_code" property="districtCode"/>
         <result column="agent_id" property="agentId"/>
+        <result column="agent_name" property="agentName"/>
+        <result column="store_name" property="storeName"/>
     </resultMap>
 
     <resultMap id="UserMap" type="com.qingxue.admin.common.entity.SysUser">
@@ -32,20 +34,33 @@
     </resultMap>
 
     <delete id="deleteUserRole">
-        DELETE FROM sys_user_role
+        DELETE
+        FROM sys_user_role
         WHERE user_id = #{userId}
     </delete>
 
     <select id="selectByUsername" resultMap="BaseResultMap" parameterType="string">
         SELECT u.*,
-               a.province_code,
-               a.city_code,
-               a.district_code,
-               a.agent_id,
-               s.store_id
+               COALESCE(a.agent_id, sa.agent_id)     as agent_id,
+               COALESCE(a.agent_name, sa.agent_name) as agent_name,
+               s.store_id,
+               s.store_name,
+               CASE
+                   WHEN u.dept_type = 1 THEN a.province_code
+                   WHEN u.dept_type = 2 THEN s.province_code
+                   END                               AS province_code,
+               CASE
+                   WHEN u.dept_type = 1 THEN a.city_code
+                   WHEN u.dept_type = 2 THEN s.city_code
+                   END                               AS city_code,
+               CASE
+                   WHEN u.dept_type = 1 THEN a.district_code
+                   WHEN u.dept_type = 2 THEN s.district_code
+                   END                               AS district_code
         FROM sys_user u
                  LEFT JOIN t_agent a ON u.dept_id = a.agent_id AND u.dept_type = 1
                  LEFT JOIN t_store s ON u.dept_id = s.store_id AND u.dept_type = 2
+                 LEFT JOIN t_agent sa ON s.agent_id = sa.agent_id AND u.dept_type = 2
         WHERE u.username = #{username}
           and u.status != 2
         LIMIT 1
@@ -99,6 +114,7 @@
         UPDATE sys_user
         SET status = 2
         WHERE username = #{username}
+          and status != 2
     </update>
 
     <update id="updateUserInfo">

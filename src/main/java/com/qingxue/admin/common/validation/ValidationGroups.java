@@ -1,15 +1,11 @@
 package com.qingxue.admin.common.validation;
 
 public interface ValidationGroups {
-    interface Login {
-    }
+    interface Login {}
 
-    interface ChangePassword {
-    }
+    interface ChangePassword {}
 
-    interface ResetPassword {
-    }
+    interface ResetPassword {}
 
-    interface ForgotPassword {
-    }
+    interface ForgotPassword {}
 }

@@ -1,12 +1,13 @@
 package com.qingxue.admin.modules.agent.mapper;
 
-import com.qingxue.admin.common.entity.Agent;
-import com.qingxue.admin.common.entity.vo.AgentVO;
+import java.util.List;
+import java.util.Map;
+
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-import java.util.List;
-import java.util.Map;
+import com.qingxue.admin.common.entity.Agent;
+import com.qingxue.admin.common.entity.vo.AgentVO;
 
 @Mapper
 public interface AgentMapper {
@@ -26,5 +27,7 @@ public interface AgentMapper {
 
     Agent selectByAreaCode(@Param("agent") Agent agent, @Param("level") Integer level);
 
+    Agent selectExistingAgent(@Param("level") Integer level, @Param("provinceCode") String provinceCode,
+        @Param("cityCode") String cityCode, @Param("districtCode") String districtCode);
 
 }

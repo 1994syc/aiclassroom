@@ -1,12 +1,13 @@
 package com.qingxue.admin.common.config;
 
-import com.github.pagehelper.PageInterceptor;
-import com.qingxue.admin.framework.interceptor.DataScopeMybatisInterceptor;
+import java.util.Properties;
+
 import org.apache.ibatis.plugin.Interceptor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.util.Properties;
+import com.github.pagehelper.PageInterceptor;
+import com.qingxue.admin.framework.interceptor.DataScopeMybatisInterceptor;
 
 @Configuration
 public class MybatisConfig {

@@ -21,26 +21,54 @@
         <result column="create_time" property="createTime"/>
     </resultMap>
 
-    <select id="selectStoreList" resultMap="BaseResultMap" parameterType="map">
+    <resultMap id="SimpleResultMap" type="com.qingxue.admin.common.entity.Store">
+        <id column="store_id" property="storeId"/>
+        <result column="store_name" property="storeName"/>
+        <result column="address" property="address"/>
+        <result column="longitude" property="longitude"/>
+        <result column="latitude" property="latitude"/>
+    </resultMap>
+
+    <select id="selectStoreList" resultMap="SimpleResultMap" parameterType="map">
         SELECT *
         FROM t_store
         WHERE status = 0
         <if test="storeName != null and storeName != ''">
             AND store_name LIKE CONCAT('%', #{storeName}, '%')
         </if>
+        <if test="districtCode != null and districtCode != 0">
+            AND district_code = #{districtCode}
+        </if>
+        <if test="agentId != null">
+            AND agent_id = #{agentId}
+        </if>
+    </select>
+
+    <select id="selectStoreListPage" resultMap="BaseResultMap" parameterType="map">
+        SELECT *
+        FROM t_store
+        WHERE status != 2
+        <if test="storeName != null and storeName != ''">
+            AND store_name LIKE CONCAT('%', #{storeName}, '%')
+        </if>
         <if test="managerName != null and managerName != ''">
             AND manager_name LIKE CONCAT('%', #{managerName}, '%')
         </if>
-        <if test="agentId != null and agentId != 0">
+        <if test="agentId != null">
             AND agent_id = #{agentId}
         </if>
     </select>
 
     <insert id="insertStore" parameterType="com.qingxue.admin.common.entity.Store" useGeneratedKeys="true"
             keyProperty="storeId">
-        INSERT INTO t_store (store_name, manager_name, user_id, account, status, agent_id, dx_count, xx_count, address,
-                             longitude, latitude, province_code, city_code, district_code, create_time)
-        VALUES (#{storeName}, #{managerName}, #{provinceCode}, #{cityCode}, #{districtCode})
+        INSERT INTO t_store (store_name, manager_name, user_id, account, agent_id, dx_count, xx_count, address,
+                             longitude, latitude, province_code, city_code, district_code, status, create_time)
+        VALUES (#{storeName}, #{managerName}, #{userId},
+                #{account}, #{agentId},
+                #{dxCount}, #{xxCount},
+                #{address}, #{longitude},
+                #{latitude}, #{provinceCode},
+                #{cityCode}, #{districtCode}, #{status}, NOW())
     </insert>
 
     <select id="selectStoreById" resultMap="BaseResultMap" parameterType="long">
@@ -94,11 +122,11 @@
     <select id="selectNearbyStores" resultMap="BaseResultMap">
         SELECT *
         FROM t_store
-        WHERE status = 0
+        WHERE status != 2
           AND ST_Distance_Sphere(
-                    POINT(#{longitude}, #{latitude}),
-                    POINT(longitude, latitude)
-            ) &lt;= #{radius, jdbcType=DOUBLE, javaType=java.lang.Double, mode=IN}
+                      POINT(#{longitude}, #{latitude}),
+                      POINT(longitude, latitude)
+              ) &lt;= #{radius, jdbcType=DOUBLE, javaType=java.lang.Double, mode=IN}
           AND longitude IS NOT NULL
           AND latitude IS NOT NULL
     </select>

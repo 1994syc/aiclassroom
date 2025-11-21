@@ -19,7 +19,6 @@ public interface CheckcodeMapper {
      * @param checkcode
      * @return
      */
-    Integer verifyCheckCode(@Param("receiver") String receiver,
-                            @Param("checkcode") String checkcode);
+    Integer verifyCheckCode(@Param("receiver") String receiver, @Param("checkcode") String checkcode);
 
 }

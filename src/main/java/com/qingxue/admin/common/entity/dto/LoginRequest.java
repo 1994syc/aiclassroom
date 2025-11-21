@@ -1,9 +1,10 @@
 package com.qingxue.admin.common.entity.dto;
 
-import com.qingxue.admin.common.validation.ValidationGroups;
-import lombok.Data;
-
 import javax.validation.constraints.NotBlank;
+
+import com.qingxue.admin.common.validation.ValidationGroups;
+
+import lombok.Data;
 
 @Data
 public class LoginRequest {

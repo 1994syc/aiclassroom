@@ -1,15 +1,17 @@
 package com.qingxue.admin.common.config;
 
-import com.qingxue.admin.common.Constant;
-import com.qingxue.admin.common.utils.JwtUtil;
-import com.qingxue.admin.modules.system.mapper.SysUserMapper;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
+
+import com.qingxue.admin.common.Constant;
+import com.qingxue.admin.common.utils.JwtUtil;
+import com.qingxue.admin.modules.system.mapper.SysUserMapper;
+
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Component

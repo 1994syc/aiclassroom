@@ -1,8 +1,8 @@
 package com.qingxue.admin.common.entity;
 
-import lombok.Data;
-
 import java.io.Serializable;
+
+import lombok.Data;
 
 /**
  * 行政区域表

@@ -1,5 +1,13 @@
 package com.qingxue.admin.modules.system.controller;
 
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.qingxue.admin.common.Constant;
@@ -8,24 +16,16 @@ import com.qingxue.admin.common.entity.PageResult;
 import com.qingxue.admin.common.entity.SysUser;
 import com.qingxue.admin.common.entity.dto.UserCreateDTO;
 import com.qingxue.admin.common.entity.dto.UserRequest;
+import com.qingxue.admin.common.entity.dto.UserUpdateDTO;
 import com.qingxue.admin.common.utils.SecurityUtils;
 import com.qingxue.admin.common.validation.ValidationGroups;
 import com.qingxue.admin.framework.security.LoginUser;
 import com.qingxue.admin.modules.system.mapper.SysUserMapper;
 import com.qingxue.admin.modules.system.server.AuthService;
 import com.qingxue.admin.modules.system.server.UserPermissionService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
- * 代码描述: 用户管理
- * Company: 北京执象科技有限公司
+ * 代码描述: 用户管理 Company: 北京执象科技有限公司
  *
  * @author ShiYongChuang
  * @since 2025/11/19 09:27
@@ -38,13 +38,9 @@ public class UserController {
     @Autowired
     private AuthService authService;
     @Autowired
-    private SecurityUtils securityUtils;
-    @Autowired
     private UserPermissionService userPermissionService;
     @Autowired
     private SysUserMapper sysUserMapper;
-    @Autowired
-    private BCryptPasswordEncoder passwordEncoder;
 
     @PostMapping("/listPage")
     public ApiResponse<PageResult<SysUser>> getUserPage(@RequestBody UserRequest request) {
@@ -63,7 +59,6 @@ public class UserController {
             request.setDistrictCode(currentUser.getDistrictCode());
             request.setDeptId(currentUser.getDeptId());
             request.setDeptType(currentUser.getDeptType());
-
 
             PageHelper.startPage(request.getPageNum(), request.getPageSize(), true);
             // 查询用户列表
@@ -91,22 +86,20 @@ public class UserController {
             // 检查用户名是否已存在
             SysUser existingUser = sysUserMapper.selectByUsername(userCreateDTO.getUsername());
             if (existingUser != null) {
-                return ApiResponse.error("用户名已存在");
+                return ApiResponse.customError("用户名已存在");
             }
 
-            //
-            Long.valueOf(userCreateDTO.getDeptId());
-            Long roleId = 5L;
+            Long roleId = Constant.ROLE_STORE_MANAGER_ID;
             if (userCreateDTO.getDeptType() == 1) {
-                //代理商
+                // 代理商
                 if (userCreateDTO.getLevel() != null) {
-                    if (userCreateDTO.getLevel() == 1) roleId = Constant.ROLE_AGENT_PROVINCE_ID;
-                    else if (userCreateDTO.getLevel() == 2) roleId = Constant.ROLE_AGENT_CITY_ID;
-                    else roleId = Constant.ROLE_AGENT_DISTRICT_ID;
+                    if (userCreateDTO.getLevel() == 1)
+                        roleId = Constant.ROLE_AGENT_PROVINCE_ID;
+                    else if (userCreateDTO.getLevel() == 2)
+                        roleId = Constant.ROLE_AGENT_CITY_ID;
+                    else
+                        roleId = Constant.ROLE_AGENT_DISTRICT_ID;
                 }
-            } else {
-                //门店
-                roleId = Constant.ROLE_STORE_MANAGER_ID;
             }
 
             // 转换DTO为实体
@@ -120,8 +113,8 @@ public class UserController {
 
             // 设置创建者
             user.setCreateBy(currentUser.getUsername());
-            user.setIsPrimary(1); //否
-            user.setPassword(securityUtils.getDefaultPassword(user.getUsername()));
+            user.setIsPrimary(1); // 否
+            user.setPassword(SecurityUtils.getEncodedDefaultPassword(user.getUsername()));
 
             // 插入用户
             int result = sysUserMapper.insertUser(user);
@@ -129,7 +122,7 @@ public class UserController {
             if (result > 0) {
                 return ApiResponse.success("用户创建成功");
             } else {
-                throw new RuntimeException("用户创建失败");
+                return ApiResponse.customError("用户创建失败");
             }
         } catch (Exception e) {
             // 重新抛出异常以触发事务回滚
@@ -155,7 +148,7 @@ public class UserController {
             authService.changePassword(request.getUsername(), request.getPassword(), request.getNewPassword(), 1);
             return ApiResponse.success("密码修改成功");
         } catch (Exception e) {
-            return ApiResponse.error("密码修改失败：" + e.getMessage());
+            throw new RuntimeException("密码修改失败：" + e.getMessage(), e);
         }
     }
 
@@ -177,23 +170,23 @@ public class UserController {
             authService.changePassword(request.getUsername(), null, null, 2);
             return ApiResponse.success("密码重置成功");
         } catch (Exception e) {
-            return ApiResponse.error("密码重置失败：" + e.getMessage());
+            throw new RuntimeException("密码重置失败：" + e.getMessage(), e);
         }
     }
 
     @PostMapping("/forgotPassword")
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public ApiResponse forgotPassword(@Validated(ValidationGroups.ForgotPassword.class) @RequestBody UserRequest request) {
         try {
             authService.forgotPassword(request.getUsername(), request.getSmsCode(), request.getNewPassword());
             return ApiResponse.success("密码重置成功");
         } catch (Exception e) {
-            return ApiResponse.error("密码重置失败：" + e.getMessage());
+            throw new RuntimeException("密码重置失败：" + e.getMessage(), e);
         }
     }
 
     @DeleteMapping("/{username}")
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public ApiResponse deleteUser(@PathVariable("username") String username) {
         try {
             // 不能删除自己
@@ -203,7 +196,7 @@ public class UserController {
             }
 
             if (currentUser.getUsername().equals(username)) {
-                return ApiResponse.error("不能删除当前登录用户");
+                return ApiResponse.customError("不能删除当前登录用户");
             }
 
             // 权限校验 - 检查是否有权限删除目标用户
@@ -214,13 +207,13 @@ public class UserController {
             authService.deleteUser(username);
             return ApiResponse.success("用户删除成功");
         } catch (Exception e) {
-            return ApiResponse.error("删除失败：" + e.getMessage());
+            throw new RuntimeException("删除失败：" + e.getMessage(), e);
         }
     }
 
     @PostMapping("/update")
-    @Transactional
-    public ApiResponse updateUser(@Validated @RequestBody UserCreateDTO request) {
+    @Transactional(rollbackFor = Exception.class)
+    public ApiResponse updateUser(@Validated @RequestBody UserUpdateDTO request) {
         try {
             // 获取当前登录用户
             LoginUser currentUser = SecurityUtils.getCurrentUser();
@@ -231,7 +224,7 @@ public class UserController {
             // 检查要修改的用户是否存在
             SysUser existingUser = sysUserMapper.selectByUsername(request.getUsername());
             if (existingUser == null) {
-                return ApiResponse.error("用户不存在");
+                return ApiResponse.customError("用户不存在");
             }
 
             // 权限校验 - 检查是否有权限修改目标用户
@@ -243,8 +236,8 @@ public class UserController {
             SysUser user = new SysUser();
             user.setUsername(request.getUsername());
             user.setNickName(request.getNickName());
-//            user.setDeptId(Long.valueOf(request.getDeptId()));
-//            user.setDeptType(request.getDeptType());
+            // user.setDeptId(Long.valueOf(request.getDeptId()));
+            // user.setDeptType(request.getDeptType());
             user.setEmail(request.getEmail());
             user.setRemark(request.getRemark());
 
@@ -253,10 +246,10 @@ public class UserController {
             if (result > 0) {
                 return ApiResponse.success("用户信息更新成功");
             } else {
-                return ApiResponse.error("用户信息更新失败");
+                return ApiResponse.customError("用户信息更新失败");
             }
         } catch (Exception e) {
-            return ApiResponse.error("更新失败：" + e.getMessage());
+            throw new RuntimeException("更新失败：" + e.getMessage(), e);
         }
     }
 

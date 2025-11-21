@@ -1,10 +1,11 @@
 package com.qingxue.admin.framework.security;
 
-import lombok.Data;
+import java.util.Collection;
+
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import java.util.Collection;
+import lombok.Data;
 
 @Data
 public class LoginUser implements UserDetails {
@@ -27,7 +28,7 @@ public class LoginUser implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return java.util.Collections.singletonList((GrantedAuthority) () -> roleKey);
+        return java.util.Collections.singletonList((GrantedAuthority)() -> roleKey);
     }
 
     @Override

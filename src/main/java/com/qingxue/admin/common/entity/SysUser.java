@@ -1,10 +1,11 @@
 package com.qingxue.admin.common.entity;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
-import lombok.Data;
-
 import java.io.Serializable;
 import java.util.Date;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+import lombok.Data;
 
 @Data
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -24,7 +25,7 @@ public class SysUser implements Serializable {
     private Date updateTime;
     private String remark;
 
-    //非数据库
+    // 非数据库
     private String provinceCode;
     private String cityCode;
     private String districtCode;

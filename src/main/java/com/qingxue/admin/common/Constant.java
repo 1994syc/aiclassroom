@@ -1,8 +1,7 @@
 package com.qingxue.admin.common;
 
 /**
- * 代码描述:
- * Company: 北京执象科技有限公司
+ * 代码描述: Company: 北京执象科技有限公司
  *
  * @author ShiYongChuang
  * @since 2025/11/14 11:39
@@ -30,6 +29,5 @@ public class Constant {
     public static final Long ROLE_STORE_MANAGER_ID = 5L;
 
     public static final String DEFAULT_PASSWORD = "123456";
-
 
 }

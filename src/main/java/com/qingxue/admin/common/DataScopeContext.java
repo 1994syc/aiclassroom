@@ -19,10 +19,10 @@ public class DataScopeContext {
 
     @Data
     public static class DataScopeHolder {
-        private String tableAlias;      // 表别名，如 "a."
+        private String tableAlias; // 表别名，如 "a."
         private String provinceCode;
         private String cityCode;
         private String districtCode;
-        private Long storeId;         // 门店管理员专用
+        private Long storeId; // 门店管理员专用
     }
 }

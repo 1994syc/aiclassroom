@@ -1,5 +1,12 @@
 package com.qingxue.admin.modules.agent.controller;
 
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
 import com.qingxue.admin.common.Constant;
 import com.qingxue.admin.common.annotation.DataScope;
 import com.qingxue.admin.common.entity.Agent;
@@ -11,12 +18,6 @@ import com.qingxue.admin.common.entity.vo.AgentVO;
 import com.qingxue.admin.common.utils.SecurityUtils;
 import com.qingxue.admin.framework.security.LoginUser;
 import com.qingxue.admin.modules.agent.service.AgentService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/agent")
@@ -34,8 +35,8 @@ public class AgentController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('" + Constant.ROLE_ADMIN + "') or hasRole('" + Constant.ROLE_AGENT_PROVINCE + "') " +
-            "or hasRole('" + Constant.ROLE_AGENT_CITY + "') or hasRole('" + Constant.ROLE_AGENT_DISTRICT + "')")
+    @PreAuthorize("hasRole('" + Constant.ROLE_ADMIN + "') or hasRole('" + Constant.ROLE_AGENT_PROVINCE + "') "
+        + "or hasRole('" + Constant.ROLE_AGENT_CITY + "') or hasRole('" + Constant.ROLE_AGENT_DISTRICT + "')")
     public ApiResponse<Agent> update(@PathVariable("id") Long id, @RequestBody AgentUpdateDTO dto) {
         dto.setAgentId(id);
         return ApiResponse.success(agentService.updateAgent(dto));
@@ -56,18 +57,15 @@ public class AgentController {
 
     @DataScope(deptAlias = "a")
     @GetMapping("/list/page")
-    @PreAuthorize("hasRole('" + Constant.ROLE_ADMIN + "') or hasRole('" + Constant.ROLE_AGENT_PROVINCE + "') " +
-            "or hasRole('" + Constant.ROLE_AGENT_CITY + "') or hasRole('" + Constant.ROLE_AGENT_DISTRICT + "')")
+    @PreAuthorize("hasRole('" + Constant.ROLE_ADMIN + "') or hasRole('" + Constant.ROLE_AGENT_PROVINCE + "') "
+        + "or hasRole('" + Constant.ROLE_AGENT_CITY + "') or hasRole('" + Constant.ROLE_AGENT_DISTRICT + "')")
     public ApiResponse<PageResult<AgentVO>> listPage(@RequestParam Map<String, Object> params,
-                                                     @RequestParam(defaultValue = "1") Integer pageNum,
-                                                     @RequestParam(defaultValue = "10") Integer pageSize) {
+        @RequestParam(defaultValue = "1") Integer pageNum, @RequestParam(defaultValue = "10") Integer pageSize) {
         PageResult<AgentVO> result = agentService.listPageWithParent(pageNum, pageSize, params);
         return ApiResponse.success(result);
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('" + Constant.ROLE_ADMIN + "') or hasRole('" + Constant.ROLE_AGENT_PROVINCE + "') " +
-            "or hasRole('" + Constant.ROLE_AGENT_CITY + "') or hasRole('" + Constant.ROLE_AGENT_DISTRICT + "')")
     public ApiResponse<Agent> get(@PathVariable("id") Long id) {
         return ApiResponse.success(agentService.getById(id));
     }

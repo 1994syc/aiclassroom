@@ -1,6 +1,7 @@
 package com.qingxue.admin.common.entity;
 
 import com.github.pagehelper.PageInfo;
+
 import lombok.Data;
 
 @Data

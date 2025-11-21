@@ -1,9 +1,10 @@
 package com.qingxue.admin.common.entity;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
-import lombok.Data;
-
 import java.io.Serializable;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+import lombok.Data;
 
 @Data
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -40,6 +41,10 @@ public class ApiResponse<T> implements Serializable {
 
     public static <T> ApiResponse<T> error(int code, String message) {
         return new ApiResponse<>(code, message, null);
+    }
+
+    public static <T> ApiResponse<T> customError(String message) {
+        return new ApiResponse<>(99, message, null);
     }
 
     public static <T> ApiResponse<T> error(String message) {

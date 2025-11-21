@@ -50,7 +50,7 @@ jwt:
 # 不需要认证的路径配置
 security:
   ignore:
-    urls: /api/auth/login,/api/user/forgotPassword
+    urls: /api/auth/login,/api/user/forgotPassword,/api/user/forgotPassword
 
 store:
   nearby:
